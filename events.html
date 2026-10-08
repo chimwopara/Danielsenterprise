@@ -1,852 +1,266 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Events & Calendar | Daniel's Enterprise</title>
-    <meta name="description" content="View upcoming events, workshops, and training sessions at Daniel's Enterprise.">
-    <link rel="stylesheet" href="styles.css">
-    <link rel="icon" href="assets/logo/logo.png">
-    <style>
-        /* Feature Cards as Backgrounds (Matches Home Page) */
-        .feature-card-bg {
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            position: relative;
-            z-index: 1;
-            color: #ffffff; /* White text for contrast */
-            padding: 3rem 2rem; /* More padding for impact */
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
-            transition: transform 0.3s ease;
-            height: 300px; /* Fixed height for consistency */
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-end; /* Align text to bottom like a poster */
-        }
-
-        .feature-card-bg:hover {
-            transform: translateY(-5px);
-        }
-
-        /* Dark overlay to make text readable on top of images */
-        .feature-card-bg::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0.2));
-            z-index: -1;
-        }
-
-        .feature-card-bg h4 {
-            color: #fff;
-            font-size: 1.4rem;
-            margin-bottom: 0.5rem;
-            font-weight: 700;
-        }
-
-        .feature-card-bg p {
-            color: rgba(255, 255, 255, 0.9);
-            font-size: 0.95rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .feature-card-bg .meta {
-            color: var(--color-gold);
-            font-weight: 600; 
-            font-size: 0.85rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        /* Lightbox Styles */
-        .lightbox {
-            display: none;
-            position: fixed;
-            z-index: 2000; /* Higher than header */
-            padding-top: 50px;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            overflow: auto;
-            background-color: rgba(0, 0, 0, 0.95);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-
-        .lightbox.open {
-            display: block;
-            opacity: 1;
-        }
-
-        .lightbox__content {
-            margin: auto;
-            display: block;
-            max-width: 90%;
-            max-height: 85vh;
-            object-fit: contain;
-            border-radius: 4px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
-            animation-name: zoom;
-            animation-duration: 0.3s;
-        }
-
-        @keyframes zoom {
-            from {transform:scale(0.95); opacity: 0;} 
-            to {transform:scale(1); opacity: 1;}
-        }
-
-        .lightbox__close {
-            position: absolute;
-            top: 20px;
-            right: 30px;
-            color: #f1f1f1;
-            font-size: 40px;
-            font-weight: bold;
-            transition: 0.3s;
-            cursor: pointer;
-            z-index: 2001;
-            line-height: 1;
-        }
-
-        .lightbox__close:hover,
-        .lightbox__close:focus {
-            color: var(--color-gold);
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .lightbox__caption {
-            margin: auto;
-            display: block;
-            width: 80%;
-            max-width: 700px;
-            text-align: center;
-            color: #ccc;
-            padding: 10px 0;
-            height: 150px;
-            font-family: var(--font-body);
-        }
-
-        /* Indicate clickability on event images */
-        .lightbox-trigger {
-            cursor: zoom-in;
-            transition: transform 0.3s ease, filter 0.3s ease;
-        }
-
-        .lightbox-trigger:hover {
-            filter: brightness(1.1);
-            transform: scale(1.02);
-        }
-        
-        /* Ensure the card doesn't crop the scaling effect too harshly */
-        .card:has(.lightbox-trigger) {
-            overflow: hidden; 
-        }
-
-        /* Event Detail Modal */
-        .event-modal {
-            display: none;
-            position: fixed;
-            z-index: 3000;
-            left: 0; top: 0;
-            width: 100%; height: 100%;
-            background-color: rgba(0,0,0,0.85);
-            overflow-y: auto;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-        .event-modal.open {
-            display: block;
-            opacity: 1;
-        }
-        .event-modal__inner {
-            background: #fff;
-            max-width: 800px;
-            margin: 40px auto;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            animation: zoom 0.3s ease;
-        }
-        .event-modal__close {
-            position: absolute;
-            top: 15px; right: 20px;
-            color: #fff;
-            font-size: 36px;
-            font-weight: bold;
-            cursor: pointer;
-            z-index: 3001;
-            line-height: 1;
-            transition: color 0.3s;
-        }
-        .event-modal__close:hover { color: var(--color-gold); }
-        .event-modal__video {
-            position: relative;
-            padding-bottom: 56.25%;
-            height: 0;
-            background: #000;
-        }
-        .event-modal__video iframe {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            border: none;
-        }
-        .event-modal__body {
-            padding: 2rem;
-        }
-        .event-modal__title {
-            font-size: 1.6rem;
-            color: var(--color-navy, #1a2744);
-            margin-bottom: 0.25rem;
-        }
-        .event-modal__date {
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--color-gold, #c8a951);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 1rem;
-        }
-        .event-modal__desc {
-            color: #444;
-            line-height: 1.7;
-            margin-bottom: 1.5rem;
-        }
-        .event-modal__speakers-title {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--color-navy, #1a2744);
-            margin-bottom: 1rem;
-            border-bottom: 2px solid var(--color-gold, #c8a951);
-            padding-bottom: 0.5rem;
-        }
-        .speaker {
-            display: flex;
-            align-items: flex-start;
-            gap: 1rem;
-            margin-bottom: 1.25rem;
-            padding-bottom: 1.25rem;
-            border-bottom: 1px solid #eee;
-        }
-        .speaker:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .speaker__avatar {
-            width: 56px; height: 56px;
-            border-radius: 50%;
-            background: var(--color-navy, #1a2744);
-            color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 1.1rem;
-            flex-shrink: 0;
-        }
-        .speaker__name {
-            font-weight: 700;
-            color: var(--color-navy, #1a2744);
-            margin-bottom: 0.15rem;
-        }
-        .speaker__role {
-            font-size: 0.8rem;
-            color: var(--color-gold, #c8a951);
-            font-weight: 600;
-            margin-bottom: 0.3rem;
-        }
-        .speaker__bio {
-            font-size: 0.88rem;
-            color: #555;
-            line-height: 1.5;
-        }
-
-        /* Make past event cards clickable */
-        .event-clickable {
-            cursor: pointer;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        .event-clickable:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
-        }
-        .event-clickable::after {
-            content: 'Click for details';
-            display: block;
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--color-gold, #c8a951);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-top: 8px;
-        }
-
-        @media (max-width: 600px) {
-            .event-modal__inner { margin: 20px 10px; }
-            .speaker { flex-direction: column; align-items: center; text-align: center; }
-        }
-
-        /* Gallery Grid Styles */
-        .gallery-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 16px;
-            margin-top: 32px;
-        }
-
-        .gallery-grid img {
-            width: 100%;
-            height: 150px;
-            object-fit: cover;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            animation: fadeIn 0.5s ease-in;
-        }
-        
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        @media (min-width: 768px) {
-            .gallery-grid {
-                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            }
-            .gallery-grid img {
-                height: 200px;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events — Daniel's Enterprise</title>
+<link rel="icon" href="assets/site/9d78c60e4a308390a22484928c1aae0d.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
-    <header class="header">
-        <div class="header__inner">
-            <a href="index.html" class="logo">
-                <img src="assets/logo/logo.png" alt="Daniel's Enterprise" style="height: 50px; width: auto;">
-            </a>
-            <nav class="nav" id="mainNav">
-                <a href="index.html" class="nav__link">Home</a>
-                <a href="about.html" class="nav__link">About</a>
-                <a href="programs.html" class="nav__link">Programs</a>
-                <a href="events.html" class="nav__link nav__link--active">Events</a>
-                <a href="impact.html" class="nav__link">Impact</a>
-                <a href="contact.html" class="nav__link nav__link--cta">Get Involved</a>
-            </nav>
-            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-        </div>
-    </header>
+<div class="de">
 
-    <section class="page-header">
-        <div class="container">
-            <h1 class="page-header__title">Events & Calendar</h1>
-            <p class="page-header__subtitle">Join us for workshops, training sessions, and community gatherings</p>
-        </div>
-    </section>
+<header class="masthead">
+<a class="brand" href="index.html" aria-label="Daniel's Enterprise home"><img src="assets/site/9d78c60e4a308390a22484928c1aae0d.png" alt="Daniel's Enterprise" style="height: 64px; width: auto"></a>
+<nav class="nav" aria-label="Main navigation">
+<a href="about.html">Our story</a>
+<a href="leadership.html">Leadership</a>
+<a href="programs.html">Programs</a>
+<a href="events.html" class="on" aria-current="page">Events</a>
+<a href="impact.html">Our impact</a>
+</nav>
+<div style="display: flex; gap: 6px; align-items: center" aria-label="Social media">
+<a href="https://ca.linkedin.com/company/thedanielsenterprise" aria-label="Daniel's Enterprise on LinkedIn" title="LinkedIn" style="width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #d6dcd8; border-radius: 50%; color: #102f3d"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21h-4v-5.4c0-1.3-.02-2.95-1.8-2.95-1.8 0-2.07 1.4-2.07 2.86V21h-4z"></path></svg></a>
+<a href="https://www.instagram.com/thedanielsenterprise/" aria-label="Daniel's Enterprise on Instagram" title="Instagram" style="width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #d6dcd8; border-radius: 50%; color: #102f3d"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"></circle></svg></a>
+<a href="https://youtube.com/@danielsenterprise" aria-label="Daniel's Enterprise on YouTube" title="YouTube" style="width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #d6dcd8; border-radius: 50%; color: #102f3d"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.3 5 12 5 12 5s-6.3 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.7 19 12 19 12 19s6.3 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15.2V8.8l5.2 3.2z"></path></svg></a>
+</div>
+<a class="button small" href="contact.html">Get involved <span>↗</span></a>
+</header>
 
-    <section class="section">
-        <div class="container">
-            <div class="section-header">
-                <span class="section-header__tag">Calendar</span>
-                <h2 class="section-header__title">Upcoming Events</h2>
-            </div>
-            <div class="card" style="text-align: center; padding: 60px; background-color: var(--color-bg-light);">
-                <div style="font-size: 3rem; margin-bottom: 20px;">🗓️</div>
-                <h3 style="color: var(--color-navy); margin-bottom: 16px;">No upcoming events yet</h3>
-                <p style="color: var(--color-text-light); max-width: 500px; margin: 0 auto;">We are currently planning our next series of workshops and summits. Please check back later for updates or subscribe to our newsletter to be notified.</p>
-            </div>
-        </div>
-    </section>
+<section class="opening">
+<div class="hero-copy">
+<div class="crumbs"><a href="index.html">Home</a><span>/</span><span>Events</span></div>
+<span class="eyebrow dot"><i></i> EVENTS &amp; CALENDAR</span>
+<h1>Learn, connect,<br><em>and grow together.</em></h1>
+<p>Join us for workshops, training sessions, summits, and community gatherings across Edmonton — including our annual EMPOWERED conference.</p>
+<div class="hero-links">
+<a class="button" href="#upcoming">Upcoming events <span>↓</span></a>
+<a class="text-link" href="#archive">Past events →</a>
+</div>
+</div>
+<div class="hero-photo">
+<img src="assets/site/3a2253e128846abf67656ea53db074a9.jpg" alt="Speakers on stage at EMPOWERED">
+<div class="photo-label">EMPOWERED: THRIVE · 2022<strong>Where leaders gather.</strong></div>
+</div>
+</section>
 
-    <section class="section section--cream">
-        <div class="container">
-            <div class="section-header">
-                <span class="section-header__tag">Ongoing</span>
-                <h2 class="section-header__title">Regular Programming</h2>
-                <p class="section-header__text">These recurring events and sessions are part of our regular schedule</p>
-            </div>
-            <div class="grid grid--3">
-                
-                <div class="feature-card-bg" style="background-image: url('assets/images/a30.png');">
-                    <h4 class="card__title">On-Demand Mentorship Sessions</h4>
-                    <p class="card__text">One-on-one mentorship meetings scheduled between mentors and mentees in our programs.</p>
-                    <p class="meta">By Appointment</p>
-                </div>
+<section class="sec" id="upcoming">
+<div class="section-heading">
+<div><span class="eyebrow">01 / CALENDAR</span><h2>Upcoming events.</h2></div>
+</div>
+<div class="empty">
+<span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#102f3d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M8 2v4M16 2v4M3 10h18"></path></svg></span>
+<div><h3>No upcoming events yet</h3><p>We're planning our next series of workshops and summits. Check back soon, or ask to be notified when dates are announced.</p></div>
+<a class="button" href="empowered.html">Get notified <span>↗</span></a>
+</div>
+<a class="card mint" href="empowered.html" style="margin-top: 18px; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px">
+<div style="flex: 1 1 420px"><span class="num">FLAGSHIP EVENT</span><h3 style="margin: 8px 0 6px">EMPOWERED — Business &amp; Leadership Conference</h3><p>Our annual conference. Dates for the next edition are coming soon — see past editions and sign up to be notified.</p></div>
+<span class="button">Explore EMPOWERED <span>↗</span></span>
+</a>
+</section>
 
-                <div class="feature-card-bg" style="background-image: url('assets/images/b5.png');">
-                    <h4 class="card__title">Seasonal Networking Breakfast</h4>
-                    <p class="card__text">Business leaders gather for breakfast, networking, and brief presentations.</p>
-                    <p class="meta">Check Calendar</p>
-                </div>
+<section class="sec tint">
+<div class="section-heading">
+<div><span class="eyebrow">02 / ONGOING</span><h2>Regular <em>programming.</em></h2></div>
+<p>These recurring sessions are part of our regular schedule.</p>
+</div>
+<div class="rows">
+<div class="row"><h3>On-Demand Mentorship Sessions</h3><p>One-on-one mentorship meetings scheduled between mentors and mentees in our programs.</p><span class="when">BY APPOINTMENT</span></div>
+<div class="row"><h3>Seasonal Networking Breakfast</h3><p>Business leaders gather for breakfast, networking, and brief presentations.</p><span class="when">SEASONAL</span></div>
+<div class="row"><h3>Trades Skills Workshops</h3><p>Hands-on workshops covering specific skills, safety updates, and industry best practices.</p><span class="when">SEASONAL</span></div>
+<div class="row"><h3>Youth Group Meetings</h3><p>Gatherings for young people featuring workshops, discussions, and team activities.</p><span class="when">SUNDAYS · 7:00 PM</span></div>
+<div class="row"><h3>Business Book Club</h3><p>Monthly book discussions on leadership, business, and personal development.</p><span class="when">SUNDAYS · 7:00 PM</span></div>
+</div>
+</section>
 
-                <div class="feature-card-bg" style="background-image: url('assets/images/b4.png');">
-                    <h4 class="card__title">Seasonal Trades Skills Workshops</h4>
-                    <p class="card__text">Hands-on workshops covering specific skills, safety updates, and industry best practices.</p>
-                    <p class="meta">Check Calendar</p>
-                </div>
+<section class="sec" id="archive">
+<div class="section-heading">
+<div><span class="eyebrow">03 / OUR HISTORY</span><h2>Past events <em>archive.</em></h2></div>
+<p>The summits and workshops that have shaped our community — and the speakers who led them.</p>
+</div>
+<div>
 
-                <div class="feature-card-bg" style="background-image: url('assets/images/b6.png');">
-                    <h4 class="card__title">Youth Group Meetings</h4>
-                    <p class="card__text">Gatherings for young people in our programs featuring workshops, discussions, and team activities.</p>
-                    <p class="meta">Sunday | 7:00 PM</p>
-                </div>
+<article style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 48px; padding: 44px 0; border-top: 1px solid #d6dcd8; align-items: start">
+<div style="background: #0f1825"><img src="assets/site/dc17d24a4d983f2b0da2a9688e3bd150.jpg" alt="Business Breakfast poster" style="width: 100%; max-height: 560px; object-fit: contain"></div>
+<div>
+<span class="tag">FEB 2026</span>
+<h3 style="font-size: 30px; margin: 14px 0 8px">Business Breakfast</h3>
+<p style="font-size: 14px; color: #887026; font-weight: 600; margin-bottom: 16px">Saturday, February 7, 2026 · 10:00 AM · 10445 172 Street NW, Edmonton · Free event</p>
+<p style="color: #53646a">A free morning session on career growth in today's market. Three industry speakers shared practical guidance on IT job market options, standing out in the workplace, and real estate career options.</p>
+<p style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; margin: 22px 0 10px">SPEAKERS</p>
+<ul style="list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li><b>Lak Padem</b> — <span style="color: #53646a">Senior IT Consultant &amp; Recruiter, Randstad</span></li>
+<li><b>Tolu Atoyebi</b> — <span style="color: #53646a">Realtor &amp; ICON Agent, eXp Realty</span></li>
+<li><b>Dr. Olugbenga Ibikunle</b> — <span style="color: #53646a">Managing Partner &amp; Co-Founder, Avodahtec</span></li>
+</ul>
+</div>
+</article>
 
-                <div class="feature-card-bg" style="background-image: url('assets/images/a18.png');">
-                    <h4 class="card__title">Business Book Club</h4>
-                    <p class="card__text">Monthly book discussions on leadership, business, and personal development topics.</p>
-                    <p class="meta">Sunday | 7:00 PM</p>
-                </div>
+<article style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 48px; padding: 44px 0; border-top: 1px solid #d6dcd8; align-items: start">
+<div style="background: #0f1825"><img src="assets/site/6f1ee49a794d4b67f975f96075eeca8f.jpg" alt="EMPOWERED 2022 poster" style="width: 100%; max-height: 560px; object-fit: contain"></div>
+<div>
+<span class="tag">OCT 2022</span>
+<h3 style="font-size: 30px; margin: 14px 0 8px">EMPOWERED 2022: Thrive</h3>
+<p style="font-size: 14px; color: #887026; font-weight: 600; margin-bottom: 16px">October 22 (4:00 PM) &amp; 23 (10:30 AM), 2022 · God's Embassy, 9938 70 Ave, Edmonton</p>
+<p style="color: #53646a">Our two-day personal, business and economic summit, held under the theme <em>Thrive</em>. The program featured business exhibitions, networking and an entrepreneur chat, and the launch of the BBVA — Black Business Ventures Association.</p>
+<p style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; margin: 22px 0 10px">SPEAKERS</p>
+<ul style="list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li><b>Kay Oladele</b></li>
+<li><b>Vincent Sundar</b></li>
+<li><b>Margaret Adekunle</b></li>
+<li><b>Pastor Bod Idris</b> — <span style="color: #53646a">Host</span></li>
+</ul>
+<a class="text-link" href="empowered.html" style="display: inline-block; margin-top: 22px">About the EMPOWERED conference →</a>
+</div>
+</article>
 
-            </div>
-        </div>
-    </section>
+<article style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 48px; padding: 44px 0; border-top: 1px solid #d6dcd8; align-items: start">
+<div style="background: #0f1825"><img src="assets/site/6a7aa959329f35fc420fc28a26b04155.jpg" alt="Wealth Building Through Real Estate poster" style="width: 100%; max-height: 560px; object-fit: contain"></div>
+<div>
+<span class="tag">JULY 2022</span>
+<h3 style="font-size: 30px; margin: 14px 0 8px">Wealth Building Through Real Estate</h3>
+<p style="font-size: 14px; color: #887026; font-weight: 600; margin-bottom: 16px">Saturday, July 9, 2022 · 10:00 AM MST · God's Embassy, 9938/9942 70 Ave, Edmonton · In person and online</p>
+<p style="color: #53646a">A wealth-building session presented with The Real Estate Wealth Lab, focused on financial smartness and wealth generation strategies for Kingdom building. It was held in person for Edmonton residents, with online access for those outside the city.</p>
+<p style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; margin: 22px 0 10px">SPEAKERS</p>
+<ul style="list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li><b>Brian Personn</b> — <span style="color: #53646a">Financial Life Professional; Dealing Representative, Virtus Capital</span></li>
+<li><b>Vincent Sundar</b> — <span style="color: #53646a">CEO, Radnus Group; CTO, The Real Estate Wealth Lab</span></li>
+</ul>
+</div>
+</article>
 
-    <section class="section">
-        <div class="container">
-            <div class="section-header">
-                <span class="section-header__tag">Our History</span>
-                <h2 class="section-header__title">Past Events Archive</h2>
-                <p class="section-header__text">A look back at the summits and workshops that have shaped our community. Click any image to view full size.</p>
-            </div>
-            <div class="grid grid--3">
-                <div class="card event-clickable" data-event="business-breakfast" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
-                    <img src="assets/events/p6.png" alt="Business Breakfast 2026 Flyer" style="width: 100%; height: 250px; object-fit: cover; object-position: top center;">
-                    <div style="padding: 24px; flex-grow: 1;">
-                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase;">Feb 2026</span>
-                        <h4 class="card__title" style="margin-top: 8px; margin-bottom: 12px;">Business Breakfast</h4>
-                        <p class="card__text">Strategies for standing out in the workplace and exploring IT and Real Estate career options with industry experts.</p>
-                    </div>
-                </div>
+<article style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 48px; padding: 44px 0; border-top: 1px solid #d6dcd8; align-items: start">
+<div style="background: #0f1825"><img src="assets/site/dd5970c61fe6be4b96252e1d74112dfe.jpg" alt="EMPOWERED Vision and Innovation poster" style="width: 100%; max-height: 560px; object-fit: contain"></div>
+<div>
+<span class="tag">JUNE 2021</span>
+<h3 style="font-size: 30px; margin: 14px 0 8px">EMPOWERED: Vision &amp; Innovation</h3>
+<p style="font-size: 14px; color: #887026; font-weight: 600; margin-bottom: 16px">Saturday, June 12, 2021 · 4:00–6:00 PM MST · Online conference</p>
+<p style="color: #53646a">An online edition of EMPOWERED on economic empowerment through vision, innovation and creativity. Alongside the keynote and Q&amp;A panel, attendees were connected with community support through ATB's Entrepreneur Centre, information on government grants from Alberta Innovates, and startup support from Business Link.</p>
+<p style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; margin: 22px 0 10px">SPEAKERS</p>
+<ul style="list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li><b>Dr. Daniel Monehin</b> (Keynote) — <span style="color: #53646a">Adjunct Faculty, Queen's University; CEO, Resolut Consulting; former EVP, Mastercard; former CFO, Mastercard Canada</span></li>
+<li><b>Samuel Oboh</b> (Q&amp;A Panelist) — <span style="color: #53646a">FAIA, FRAIC; Principal, Ensight+Arch; 2015 President, Royal Architectural Institute of Canada</span></li>
+<li><b>Ella Osomo</b> (Moderator) — <span style="color: #53646a">MSc, MBA; Owner, Tiane's World; financial expert</span></li>
+</ul>
+</div>
+</article>
 
-                <div class="card event-clickable" data-event="empowered-thrive" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
-                    <img src="assets/events/p5.png" alt="Empowered 2022 Summit Flyer" style="width: 100%; height: 250px; object-fit: cover; object-position: top center;">
-                    <div style="padding: 24px; flex-grow: 1;">
-                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase;">Oct 2022</span>
-                        <h4 class="card__title" style="margin-top: 8px; margin-bottom: 12px;">Empowered: Thrive</h4>
-                        <p class="card__text">A 2-day personal and business economic summit featuring exhibitions and the launch of the BBVA.</p>
-                    </div>
-                </div>
+<article style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 48px; padding: 44px 0; border-top: 1px solid #d6dcd8; align-items: start">
+<div style="background: #0f1825"><img src="assets/site/4a5a1e9482cd35872ee084d3810efc58.jpg" alt="Take Charge poster" style="width: 100%; max-height: 560px; object-fit: contain"></div>
+<div>
+<span class="tag">JULY 2015</span>
+<h3 style="font-size: 30px; margin: 14px 0 8px">Take Charge</h3>
+<p style="font-size: 14px; color: #887026; font-weight: 600; margin-bottom: 16px">July 25–26, 2015 · Sat 5:00–7:30 PM, Sun 10:00 AM–12:00 PM · Christ Life Church (God's Embassy), 8721 156 Street NW, Edmonton · Free</p>
+<p style="color: #53646a">A free two-day personal development and empowerment event featuring leaders from architecture, financial services, and government.</p>
+<p style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; margin: 22px 0 10px">SPEAKERS</p>
+<ul style="list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li><b>Sam Oboh</b> — <span style="color: #53646a">President, Royal Architectural Institute of Canada</span></li>
+<li><b>Jim Ip</b> — <span style="color: #53646a">Director, Business Development, Freedom 55 Financial</span></li>
+<li><b>Stephen Mandel</b> — <span style="color: #53646a">Former Minister of Health, Government of Alberta</span></li>
+<li><b>Bod Idris</b> — <span style="color: #53646a">Pastor, Christ Life Church / God's Embassy</span></li>
+</ul>
+</div>
+</article>
 
-                <div class="card event-clickable" data-event="wealth-real-estate" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
-                    <img src="assets/events/p4.png" alt="Wealth Building Real Estate Flyer" style="width: 100%; height: 250px; object-fit: cover; object-position: top center;">
-                    <div style="padding: 24px; flex-grow: 1;">
-                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase;">July 2022</span>
-                        <h4 class="card__title" style="margin-top: 8px; margin-bottom: 12px;">Wealth Through Real Estate</h4>
-                        <p class="card__text">Financial smartness and wealth generation strategies for Kingdom building with the Real Estate Wealth Lab.</p>
-                    </div>
-                </div>
+<article style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 48px; padding: 44px 0; border-top: 1px solid #d6dcd8; border-bottom: 1px solid #d6dcd8; align-items: start">
+<div style="background: #0f1825"><img src="assets/site/8aa55cb8715789cdae15ca634e7eff14.jpg" alt="Getting Out of the Rat Race poster" style="width: 100%; max-height: 560px; object-fit: contain"></div>
+<div>
+<span class="tag">APRIL 2014</span>
+<h3 style="font-size: 30px; margin: 14px 0 8px">Getting Out of the Rat Race</h3>
+<p style="font-size: 14px; color: #887026; font-weight: 600; margin-bottom: 16px">Saturday, April 5, 2014 · 5:00 PM · Christ Life Church, God's Embassy, 810 Saddleback Road, Edmonton</p>
+<p style="color: #53646a">One of our earliest events. Under the theme “From Minimum to Maximum,” this work–life balance seminar covered business and career advancement and money management, with music and light refreshments.</p>
+<p style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; margin: 22px 0 10px">SPEAKERS</p>
+<ul style="list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li><b>Dr. Andy Igonor</b> — <span style="color: #53646a">Academic and entrepreneur</span></li>
+<li><b>Kay Oladele</b> — <span style="color: #53646a">Technology executive and managing partner</span></li>
+<li><b>Bod Idris</b> — <span style="color: #53646a">Host pastor</span></li>
+</ul>
+</div>
+</article>
 
-                <div class="card event-clickable" data-event="vision-innovation" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
-                    <img src="assets/events/p3.png" alt="Empowered Vision & Innovation Flyer" style="width: 100%; height: 250px; object-fit: cover; object-position: top center;">
-                    <div style="padding: 24px; flex-grow: 1;">
-                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase;">June 2021</span>
-                        <h4 class="card__title" style="margin-top: 8px; margin-bottom: 12px;">Vision & Innovation</h4>
-                        <p class="card__text">Online Conference: Economic empowerment through vision, innovation, and creativity with Dr. Daniel Monehin.</p>
-                    </div>
-                </div>
+</div>
+</section>
 
-                <div class="card event-clickable" data-event="take-charge" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
-                    <img src="assets/events/p2.png" alt="Take Charge 2015 Flyer" style="width: 100%; height: 250px; object-fit: cover; object-position: top center;">
-                    <div style="padding: 24px; flex-grow: 1;">
-                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase;">July 2015</span>
-                        <h4 class="card__title" style="margin-top: 8px; margin-bottom: 12px;">Take Charge</h4>
-                        <p class="card__text">Personal development and empowerment sessions featuring Stephen Mandel and Sam Oboh.</p>
-                    </div>
-                </div>
+<section class="sec tint">
+<div class="section-heading">
+<div><span class="eyebrow">04 / COMMUNITY MOMENTS</span><h2>Gallery from <em>past events.</em></h2></div>
+<p>Highlights and memories from our journey.</p>
+</div>
+<div class="gallery-grid">
+<img class="tall" src="assets/site/aaef71f6ef29151092f67f72cb20de5b.jpg" alt="A speaker on the EMPOWERED stage">
+<img src="assets/site/7942e93f2dec0e087da9fdee60eb28e2.jpg" alt="Attendees networking at an event">
+<img src="assets/site/e44ec37cd28bb9efac409bbf18e3903c.jpg" alt="A speaker at the podium">
+<img src="assets/site/41d05832b19c1026a550bd41e2e6e88c.jpg" alt="Two attendees talking at an event">
+<img src="assets/site/f2936dc6d2bdbad3b53bac3721039f89.jpg" alt="A presenter addressing the room">
+</div>
+</section>
 
-                <div class="card event-clickable" data-event="exit-rat-race" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
-                    <img src="assets/events/p1.png" alt="Getting Out of the Rat Race Flyer" style="width: 100%; height: 250px; object-fit: cover; object-position: top center;">
-                    <div style="padding: 24px; flex-grow: 1;">
-                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase;">April 2014</span>
-                        <h4 class="card__title" style="margin-top: 8px; margin-bottom: 12px;">Exit the Rat Race</h4>
-                        <p class="card__text">A foundational seminar on work-life balance, money management, and career advancement.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+<section class="sec">
+<div class="section-heading">
+<div><span class="eyebrow">05 / PARTNER WITH US</span><h2>Host or sponsor <em>an event.</em></h2></div>
+<p>Interested in hosting a workshop, speaking, or sponsoring our programs? We'd love to partner with you.</p>
+</div>
+<div class="grid3">
+<a class="card" href="contact.html"><span class="num">SPEAK</span><h3>Speak at an event</h3><p>Share your expertise with our community as a workshop facilitator or guest speaker.</p><span class="foot">Get in touch <b>↗</b></span></a>
+<a class="card mint" href="contact.html"><span class="num">HOST</span><h3>Host a workshop</h3><p>Provide your venue or resources to host one of our training sessions or community events.</p><span class="foot">Get in touch <b>↗</b></span></a>
+<a class="card sand" href="contact.html"><span class="num">SPONSOR</span><h3>Become a sponsor</h3><p>Support our events financially and gain visibility while investing in community development.</p><span class="foot">Get in touch <b>↗</b></span></a>
+</div>
+</section>
 
-    <!-- Event Detail Modal -->
-    <div id="eventModal" class="event-modal">
-        <span class="event-modal__close" id="eventModalClose">&times;</span>
-        <div class="event-modal__inner">
-            <div class="event-modal__video" id="eventModalVideo"></div>
-            <div class="event-modal__body">
-                <div class="event-modal__date" id="eventModalDate"></div>
-                <h2 class="event-modal__title" id="eventModalTitle"></h2>
-                <p class="event-modal__desc" id="eventModalDesc"></p>
-                <h3 class="event-modal__speakers-title">Featured Speakers</h3>
-                <div id="eventModalSpeakers"></div>
-            </div>
-        </div>
-    </div>
+<section class="join">
+<div><span class="eyebrow">STAY UPDATED</span><h2>Never miss an event.</h2></div>
+<a class="button" href="contact.html">Ask to be notified <span>↗</span></a>
+</section>
 
-    <section class="section section--cream">
-        <div class="container">
-            <div class="section-header">
-                <span class="section-header__tag">Community Moments</span>
-                <h2 class="section-header__title">Gallery from Past Events</h2>
-                <p class="section-header__text">Highlights and memories from our journey.</p>
-            </div>
-            <div class="gallery-grid" id="eventGallery">
-                </div>
-            
-            <div class="text-center mt-40" id="viewMoreContainer" style="display: none;">
-                <button id="viewMoreBtn" class="btn btn--outline" style="min-width: 200px;">View More Photos</button>
-            </div>
-        </div>
-    </section>
+<footer class="new-footer">
+<div style="display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: center; justify-content: space-between; padding-bottom: 40px; margin-bottom: 45px; border-bottom: 1px solid rgba(255,255,255,0.145)">
+<div><h3 style="color: #ffffff; font-size: 28px">Never miss an event.</h3><p style="margin: 6px 0 0; font-size: 15px; color: #bfccd0">Updates on EMPOWERED, new programs and community news.</p></div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; flex: 1 1 360px; max-width: 520px">
+<label for="nl-email" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Email address</label>
+<input id="nl-email" type="email" autocomplete="email" placeholder="Your email address" data-dc-value="nlEmail" data-dc-change="onNl" style="flex: 1 1 220px; min-height: 50px; padding: 0 16px; font: inherit; font-size: 16px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.06); color: #ffffff; border-radius: 2px">
+<a class="button" href="#" data-dc-href="nlHref">Subscribe <span>↗</span></a>
+</div>
+</div>
+<div class="footer-top">
+<a class="brand" href="index.html" aria-label="Daniel's Enterprise home"><img src="assets/site/c53501cb701a5b3621782568a3955acc.png" alt="Daniel's Enterprise" style="height: 80px; width: auto"></a>
+<p>Faith in your purpose.<br>Confidence in your next step.</p>
+<div><a href="about.html">Our story</a><a href="about.html">Mission &amp; values</a><a href="leadership.html">Our leadership</a></div>
+<div><a href="programs.html">Programs</a><a href="events.html">Events</a><a href="empowered.html">EMPOWERED</a><a href="contact.html">Volunteer</a></div>
+<div><a href="mailto:info@danielsenterprise.ca">info@danielsenterprise.ca</a><a href="tel:+15879695534">+1 (587) 969-5534</a><span>Edmonton, Alberta, Canada</span></div>
+</div>
+<div class="footer-bottom">
+<span>© 2026 Daniel's Enterprise</span>
+<div><a href="https://www.instagram.com/thedanielsenterprise/">Instagram ↗</a><a href="https://ca.linkedin.com/company/thedanielsenterprise">LinkedIn ↗</a><a href="https://youtube.com/@danielsenterprise">YouTube ↗</a></div>
+<span>Rooted in faith. Built for impact.</span>
+</div>
+</footer>
 
-    <section class="section section--navy">
-        <div class="container">
-            <div class="two-col">
-                <div>
-                    <span class="section-header__tag" style="color: var(--color-gold);">Stay Updated</span>
-                    <h2 style="color: white;">Never Miss an Event</h2>
-                    <p style="color: rgba(255,255,255,0.8);">Subscribe to our newsletter to receive updates about upcoming events, new programs, and community news directly in your inbox.</p>
-                </div>
-                <div>
-                    <div class="contact-form" style="padding: 32px;">
-                        <div class="form-group" style="margin-bottom: 16px;">
-                            <input type="email" class="form-input" placeholder="Enter your email address">
-                        </div>
-                        <button class="btn btn--primary" style="width: 100%;">Subscribe to Updates</button>
-                        <p style="font-size: 0.85rem; color: var(--color-text-light); margin-top: 12px; margin-bottom: 0; text-align: center;">We respect your privacy. Unsubscribe anytime.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="section">
-        <div class="container">
-            <div class="section-header">
-                <span class="section-header__tag">Partner With Us</span>
-                <h2 class="section-header__title">Host or Sponsor an Event</h2>
-                <p class="section-header__text">Interested in hosting a workshop, speaking at an event, or sponsoring our programs? We'd love to partner with you.</p>
-            </div>
-            <div class="grid grid--3">
-                
-                <div class="feature-card-bg" style="background-image: url('assets/images/b2.png');">
-                    <h4 class="card__title">Speak at an Event</h4>
-                    <p class="card__text">Share your expertise with our community as a workshop facilitator or guest speaker.</p>
-                </div>
-
-                <div class="feature-card-bg" style="background-image: url('assets/images/a34.png');">
-                    <h4 class="card__title">Host a Workshop</h4>
-                    <p class="card__text">Provide your venue or resources to host one of our training sessions or community events.</p>
-                </div>
-
-                <div class="feature-card-bg" style="background-image: url('assets/images/a7.png');">
-                    <h4 class="card__title">Become a Sponsor</h4>
-                    <p class="card__text">Support our events financially and gain visibility while investing in community development.</p>
-                </div>
-                
-            </div>
-            <div class="text-center mt-40">
-                <a href="contact.html" class="btn btn--primary">Get in Touch</a>
-            </div>
-        </div>
-    </section>
-
-    <footer class="footer">
-        <div class="container">
-            <div class="footer__grid">
-                <div class="footer__brand">
-                    <div class="footer__logo">
-                        <img src="assets/logo/logo.png" alt="Daniel's Enterprise" style="height: 50px; width: auto;">
-                    </div>
-                    <p class="footer__desc">A kingdom-based platform raising, training and empowering individuals with the right set of tools for their next opportunities.</p>
-                </div>
-                <div>
-                    <h4 class="footer__title">Quick Links</h4>
-                    <ul class="footer__links">
-                        <li><a href="about.html" class="footer__link">About Us</a></li>
-                        <li><a href="mission.html" class="footer__link">Mission & Values</a></li>
-                        <li><a href="leadership.html" class="footer__link">Leadership Team</a></li>
-                        <li><a href="programs.html" class="footer__link">Programs</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="footer__title">Get Involved</h4>
-                    <ul class="footer__links">
-                        <li><a href="events.html" class="footer__link">Events</a></li>
-                        <li><a href="contact.html" class="footer__link">Contact Us</a></li>
-                        <li><a href="contact.html#donate" class="footer__link">Donate</a></li>
-                        <li><a href="contact.html#volunteer" class="footer__link">Volunteer</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="footer__title">Contact</h4>
-                    <ul class="footer__links">
-                        <li><a href="mailto:info@danielsenterprise.ca" class="footer__link">info@danielsenterprise.ca</a></li>
-                        <li><a href="tel:+15879695534" class="footer__link">+15879695534</a></li>
-                        <li><span class="footer__link">Edmonton, Alberta, Canada</span></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="footer__bottom">
-                <p class="footer__copy"><span class="footer__year">&copy; <script>document.write(new Date().getFullYear())</script></span> Daniel's Enterprise. All rights reserved. | <a href="https://wopara.com" target="_blank" rel="noopener" class="footer__credit">Website by Wopara Group</a></p>
-                <div class="footer__social">
-                    <a href="https://www.facebook.com/thedanielsenterprise/?locale=zh_HK" class="footer__social-link" aria-label="Facebook">f</a>
-                    <a href="https://www.instagram.com/thedanielsenterprise/" class="footer__social-link" aria-label="Instagram">in</a>
-                    <a href="https://ca.linkedin.com/company/thedanielsenterprise" class="footer__social-link" aria-label="LinkedIn">Li</a>
-                    <a href="https://youtube.com/@danielsenterprise?si=O8mditpUcII-FABK" class="footer__social-link" aria-label="YouTube">▶</a>
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    <div id="lightbox" class="lightbox">
-        <span class="lightbox__close" id="lightboxClose">&times;</span>
-        <img class="lightbox__content" id="lightboxImg" alt="Event Flyer">
-        <div id="lightboxCaption" class="lightbox__caption"></div>
-    </div>
-
-    <script>
-        // Navigation Toggle
-        const navToggle = document.getElementById('navToggle');
-        const mainNav = document.getElementById('mainNav');
-        
-        navToggle.addEventListener('click', () => {
-            mainNav.classList.toggle('nav--open');
-        });
-
-        mainNav.querySelectorAll('.nav__link').forEach(link => {
-            link.addEventListener('click', () => {
-                mainNav.classList.remove('nav--open');
-            });
-        });
-
-        // Lightbox Logic
-        const lightbox = document.getElementById('lightbox');
-        const lightboxImg = document.getElementById('lightboxImg');
-        const lightboxCaption = document.getElementById('lightboxCaption');
-        const lightboxClose = document.getElementById('lightboxClose');
-
-        // Function to attach click listeners to images
-        function attachLightboxListeners() {
-            const triggers = document.querySelectorAll('.lightbox-trigger');
-            triggers.forEach(trigger => {
-                trigger.removeEventListener('click', openLightboxHandler); // Prevent duplicates
-                trigger.addEventListener('click', openLightboxHandler);
-            });
-        }
-
-        function openLightboxHandler(e) {
-            lightbox.style.display = 'block';
-            // Trigger reflow
-            void lightbox.offsetWidth;
-            lightbox.classList.add('open');
-            
-            lightboxImg.src = this.src;
-            lightboxCaption.innerText = this.alt || 'Gallery Image';
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeLightbox() {
-            lightbox.classList.remove('open');
-            setTimeout(() => {
-                lightbox.style.display = 'none';
-                document.body.style.overflow = '';
-            }, 300);
-        }
-
-        lightboxClose.addEventListener('click', closeLightbox);
-        lightbox.addEventListener('click', (e) => {
-            if (e.target === lightbox) {
-                closeLightbox();
-            }
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && lightbox.classList.contains('open')) {
-                closeLightbox();
-            }
-        });
-
-        // --- EVENT MODAL LOGIC ---
-        const eventData = {
-            'business-breakfast': {
-                title: 'Business Breakfast',
-                date: 'February 2026',
-                videoId: 'VIDEO_ID_BB',
-                description: 'An exclusive morning gathering bringing together business professionals and aspiring leaders to explore strategies for standing out in the workplace. This event featured expert-led sessions on IT career pathways and Real Estate investment opportunities, followed by networking over breakfast.',
-                speakers: [
-                    { initials: 'BI', name: 'Bod Idris', role: 'Founder & CEO, Daniel\'s Enterprise', bio: 'A seasoned leader with nearly two decades of experience driving transformation across industries, from AI solutions to financial migrations.' },
-                    { initials: 'EI', name: 'Ed Ikhariale', role: 'Senior IT Business Consultant', bio: 'A Senior IT Business Consultant with a background in Computer Science and Software Engineering, bringing extensive public and private sector experience.' },
-                    { initials: 'AO', name: 'Ade Ogunleye', role: 'IT Career Strategist', bio: 'An industry veteran helping professionals navigate the evolving tech landscape and position themselves for leadership roles in IT.' },
-                    { initials: 'RK', name: 'Rita Kehinde', role: 'Real Estate Investment Advisor', bio: 'A licensed realtor and wealth coach specializing in helping newcomers build generational wealth through strategic property investments.' }
-                ]
-            },
-            'empowered-thrive': {
-                title: 'Empowered: Thrive',
-                date: 'October 2022',
-                videoId: 'VIDEO_ID_ET',
-                description: 'A landmark 2-day personal and business economic summit that brought together hundreds of marketplace leaders. The event featured exhibitions, workshops, keynote addresses, and the official launch of the BBVA (Black Business Venture Alliance), creating a platform for economic empowerment and collaboration.',
-                speakers: [
-                    { initials: 'BI', name: 'Bod Idris', role: 'Founder & CEO, Daniel\'s Enterprise', bio: 'Visionary leader passionate about unlocking untapped potential and empowering marketplace leaders to achieve breakthrough results.' },
-                    { initials: 'DM', name: 'Dr. Daniel Monehin', role: 'Keynote Speaker & Business Strategist', bio: 'A globally recognized business executive and former Mastercard VP, known for championing economic inclusion and financial literacy across Africa and the diaspora.' },
-                    { initials: 'FO', name: 'Funke Olotu', role: 'Entrepreneurship Coach', bio: 'Award-winning entrepreneur and business coach who has helped launch over 50 small businesses across Western Canada.' },
-                    { initials: 'JA', name: 'Joseph Adebayo', role: 'Financial Literacy Expert', bio: 'Certified financial planner dedicated to helping immigrant families achieve financial independence through smart money management.' }
-                ]
-            },
-            'wealth-real-estate': {
-                title: 'Wealth Through Real Estate',
-                date: 'July 2022',
-                videoId: 'VIDEO_ID_WR',
-                description: 'A focused workshop on financial smartness and wealth generation strategies for Kingdom building, presented in partnership with the Real Estate Wealth Lab. Attendees learned practical approaches to property investment, mortgage strategies, and building a real estate portfolio from scratch.',
-                speakers: [
-                    { initials: 'BI', name: 'Bod Idris', role: 'Host & Moderator', bio: 'Bringing together top real estate minds to equip community members with practical wealth-building knowledge.' },
-                    { initials: 'TO', name: 'Tunde Obaseki', role: 'Real Estate Wealth Lab Founder', bio: 'A prolific real estate investor who built a multi-million dollar portfolio from humble beginnings, now teaching others to do the same.' },
-                    { initials: 'NE', name: 'Ngozi Emenike', role: 'Mortgage Specialist', bio: 'Licensed mortgage broker specializing in helping first-time buyers and investors secure favorable financing for their property goals.' }
-                ]
-            },
-            'vision-innovation': {
-                title: 'Vision & Innovation',
-                date: 'June 2021',
-                videoId: 'VIDEO_ID_VI',
-                description: 'An inspiring online conference focused on economic empowerment through vision, innovation, and creativity. Held virtually during the pandemic, this event connected participants across the globe with world-class speakers who shared strategies for thriving in uncertain times.',
-                speakers: [
-                    { initials: 'DM', name: 'Dr. Daniel Monehin', role: 'Keynote Speaker', bio: 'Former Mastercard Vice President and global business strategist, Dr. Monehin shared insights on leveraging innovation for economic advancement in the digital age.' },
-                    { initials: 'BI', name: 'Bod Idris', role: 'Host & Visionary Leader', bio: 'Convened global thought leaders to inspire and equip the Daniel\'s Enterprise community during challenging times.' },
-                    { initials: 'SA', name: 'Sola Akinwale', role: 'Tech Innovation Speaker', bio: 'Serial tech entrepreneur and innovation consultant helping businesses leverage emerging technologies for competitive advantage.' }
-                ]
-            },
-            'take-charge': {
-                title: 'Take Charge',
-                date: 'July 2015',
-                videoId: 'VIDEO_ID_TC',
-                description: 'A powerful personal development and empowerment event that featured prominent Edmonton leaders. This summit encouraged attendees to take ownership of their personal growth, career trajectory, and community involvement through actionable strategies and inspiring testimonies.',
-                speakers: [
-                    { initials: 'SM', name: 'Stephen Mandel', role: 'Former Mayor of Edmonton', bio: 'Served as Mayor of Edmonton from 2004 to 2013, known for his vision of making Edmonton a world-class city and his commitment to community empowerment.' },
-                    { initials: 'SO', name: 'Sam Oboh', role: 'Architect & Community Leader', bio: 'Award-winning architect, past president of the Royal Architectural Institute of Canada, and passionate advocate for diversity and inclusion in professional fields.' },
-                    { initials: 'BI', name: 'Bod Idris', role: 'Founder & CEO, Daniel\'s Enterprise', bio: 'Organized this landmark event to connect community members with influential leaders and practical empowerment strategies.' }
-                ]
-            },
-            'exit-rat-race': {
-                title: 'Exit the Rat Race',
-                date: 'April 2014',
-                videoId: 'VIDEO_ID_ER',
-                description: 'The foundational seminar that helped establish Daniel\'s Enterprise as a platform for marketplace empowerment. This inaugural event tackled work-life balance, money management, and career advancement, inspiring attendees to break free from the cycle of working without purpose.',
-                speakers: [
-                    { initials: 'BI', name: 'Bod Idris', role: 'Founder & CEO, Daniel\'s Enterprise', bio: 'Launched Daniel\'s Enterprise with this seminal event, sharing his vision for a kingdom-based platform that equips individuals to dominate in the marketplace.' },
-                    { initials: 'KO', name: 'Kenneth Obi', role: 'Financial Freedom Coach', bio: 'A certified financial coach who escaped the corporate rat race himself and now teaches others practical strategies for financial independence.' }
-                ]
-            }
-        };
-
-        // Event Modal Elements
-        const eventModal = document.getElementById('eventModal');
-        const eventModalClose = document.getElementById('eventModalClose');
-        const eventModalVideo = document.getElementById('eventModalVideo');
-        const eventModalDate = document.getElementById('eventModalDate');
-        const eventModalTitle = document.getElementById('eventModalTitle');
-        const eventModalDesc = document.getElementById('eventModalDesc');
-        const eventModalSpeakers = document.getElementById('eventModalSpeakers');
-
-        // Open event modal
-        document.querySelectorAll('.event-clickable').forEach(card => {
-            card.addEventListener('click', function(e) {
-                const eventKey = this.dataset.event;
-                const data = eventData[eventKey];
-                if (!data) return;
-
-                eventModalVideo.innerHTML = '<iframe src="https://www.youtube.com/embed/' + data.videoId + '" title="' + data.title + ' - Event Highlights" allowfullscreen loading="lazy"></iframe>';
-                eventModalDate.textContent = data.date;
-                eventModalTitle.textContent = data.title;
-                eventModalDesc.textContent = data.description;
-
-                let speakersHTML = '';
-                data.speakers.forEach(s => {
-                    speakersHTML += '<div class="speaker">' +
-                        '<div class="speaker__avatar">' + s.initials + '</div>' +
-                        '<div>' +
-                            '<div class="speaker__name">' + s.name + '</div>' +
-                            '<div class="speaker__role">' + s.role + '</div>' +
-                            '<div class="speaker__bio">' + s.bio + '</div>' +
-                        '</div>' +
-                    '</div>';
-                });
-                eventModalSpeakers.innerHTML = speakersHTML;
-
-                eventModal.style.display = 'block';
-                void eventModal.offsetWidth;
-                eventModal.classList.add('open');
-                document.body.style.overflow = 'hidden';
-            });
-        });
-
-        // Close event modal
-        function closeEventModal() {
-            eventModal.classList.remove('open');
-            setTimeout(() => {
-                eventModal.style.display = 'none';
-                eventModalVideo.innerHTML = '';
-                document.body.style.overflow = '';
-            }, 300);
-        }
-        eventModalClose.addEventListener('click', closeEventModal);
-        eventModal.addEventListener('click', function(e) {
-            if (e.target === eventModal) closeEventModal();
-        });
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && eventModal.classList.contains('open')) closeEventModal();
-        });
-
-        // --- NEW GALLERY LOADING LOGIC ---
-        const galleryContainer = document.getElementById('eventGallery');
-        const viewMoreContainer = document.getElementById('viewMoreContainer');
-        const viewMoreBtn = document.getElementById('viewMoreBtn');
-        
-        let currentImageIndex = 0;
-        const totalImages = 41;
-
-        function loadImages(count) {
-            if (!galleryContainer) return;
-            
-            const fragment = document.createDocumentFragment();
-            const start = currentImageIndex + 1;
-            const end = Math.min(currentImageIndex + count, totalImages);
-            
-            for (let i = start; i <= end; i++) {
-                const img = document.createElement('img');
-                img.src = `assets/images/a${i}.png`;
-                img.alt = `Daniel's Enterprise Event Photo ${i}`;
-                img.loading = "lazy";
-                img.classList.add('lightbox-trigger');
-                fragment.appendChild(img);
-            }
-            
-            galleryContainer.appendChild(fragment);
-            currentImageIndex = end;
-            
-            // Re-attach listeners for new dynamic images
-            attachLightboxListeners();
-            
-            // Manage button visibility
-            if (currentImageIndex >= totalImages) {
-                viewMoreContainer.style.display = 'none';
-            } else {
-                viewMoreContainer.style.display = 'block';
-            }
-        }
-
-        // Initial Load
-        if (galleryContainer) {
-            loadImages(5); // Load first 5
-            
-            // Button Listener
-            if (viewMoreBtn) {
-                viewMoreBtn.addEventListener('click', () => {
-                    loadImages(10); // Load 10 more
-                });
-            }
-        }
-    </script>
+</div>
+<script>
+class DCLogic{constructor(){this.state={};}setState(o){Object.assign(this.state,o);dcRender();}}
+</script>
+<script>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const nlEmail = s.nlEmail || '';
+const nlHref = 'mailto:info@danielsenterprise.ca?subject=' + encodeURIComponent('Subscribe me to updates') + '&body=' + encodeURIComponent('Please add ' + (nlEmail || '[your email]') + ' to the Daniel\'s Enterprise mailing list for event and program updates.');
+return { nlEmail: nlEmail, nlHref: nlHref, onNl: (e) => this.setState({ nlEmail: e.target.value }) };
+}
+}
+</script>
+<script>
+var dcC=new Component();
+function dcRender(){var v=dcC.renderVals();
+document.querySelectorAll('[data-dc-href]').forEach(function(a){a.setAttribute('href',v[a.getAttribute('data-dc-href')]);});
+return v;}
+(function(){var v=dcRender();
+document.querySelectorAll('[data-dc-value]').forEach(function(el){var k=el.getAttribute('data-dc-value');if(v[k]!==undefined&&v[k]!==''&&el.tagName==='SELECT')el.value=v[k];});
+document.querySelectorAll('[data-dc-change]').forEach(function(el){var h=el.getAttribute('data-dc-change');
+['input','change'].forEach(function(t){el.addEventListener(t,function(e){dcRender()[h](e);});});});})();
+</script>
 </body>
 </html>
