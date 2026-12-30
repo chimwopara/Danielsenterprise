@@ -1,0 +1,32 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=robots content=noindex><meta name=viewport content="width=device-width,initial-scale=1"><title>Daniel’s Enterprise | Admin</title>
+<style>body{font:17px/1.5 system-ui;color:#102f3d;background:#f6f8f7;margin:4% auto;max-width:960px;padding:0 5%}form,section{background:white;padding:22px;margin:18px 0;border-radius:14px}input,button{font:inherit;border:1px solid #86989b;padding:10px;border-radius:8px;max-width:100%;box-sizing:border-box}input:not([type=checkbox]){display:block;width:100%;margin-bottom:14px}button{cursor:pointer;background:#ffce19;color:#102f3d;font-weight:600;margin:6px}label{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;border-bottom:1px solid #cad5d7;padding-bottom:12px}</style>
+<h1>Daniel’s Enterprise</h1><form id=access><label>Admin access key<input id=key type=password required autocomplete=off></label><button>Open dashboard</button></form><p id=statusText role=status></p>
+<main hidden><button id=refresh>Refresh</button><button id=logout>Sign out</button><button id=retry>Retry failed emails</button>
+<form id=eventForm><h2>Event calendar</h2><input name=id type=hidden><label>Title<input name=title maxlength=110 required></label><label>Starts in your device’s time zone <span id=zone></span><input required name=starts type=datetime-local></label><label>Venue or online meeting details<input required maxlength=180 name=place></label><label><input name=conference type=checkbox> EMPOWERED conference</label><label><input name=published type=checkbox> Publish and accept registrations</label><button>Save event</button><button type=reset>New event</button></form>
+<section><h2>Events</h2><div id=events></div></section><section><h2>Recent requests</h2><div id=requests></div></section><section><h2>Confirmed subscriptions</h2><div id=subscribers></div></section><section><h2>Daily activity · UTC</h2><div id=stats></div></section></main>
+<script>
+const el=id=>document.getElementById(id),form=el('eventForm'),field=k=>form.elements.namedItem(k)
+el('zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone
+async function load(data={}){
+ try{const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+el('key').value},body:JSON.stringify(data)})
+ const out=await r.json();if(!r.ok)throw Error(out.message)
+ document.querySelector('main').hidden=false;el('access').hidden=true
+ el('statusText').textContent=(out.mailReady?'Email configured':'Email not configured')+' · '+out.pending+' pending email(s)'
+ if(data.action==='save')form.reset()
+ for(const list of ['events','requests','subscribers','stats']){
+ const box=el(list);box.replaceChildren()
+ for(const row of out[list]){
+ const p=document.createElement('pre');p.textContent=Object.entries(row).filter(([k,v])=>v!==''&&k!=='id').map(([k,v])=>k+' · '+v).join('\n');box.append(p)
+ if(list==='events'){const b=document.createElement('button');b.textContent='Edit';b.onclick=()=>{for(const k of ['id','title','place'])field(k).value=row[k]
+ const dt=new Date(row.starts);field('starts').value=new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16)
+ for(const k of ['published','conference'])field(k).checked=!!row[k];field('title').focus()};p.append(b)}
+ }
+ }
+ }catch(e){el('statusText').textContent=e.message;el('statusText').scrollIntoView()}
+}
+el('access').onsubmit=e=>{e.preventDefault();load()}
+form.onsubmit=e=>{e.preventDefault();load({...Object.fromEntries(new FormData(form)),action:'save',starts:new Date(field('starts').value).toISOString()})}
+el('logout').onclick=()=>{el('key').value='';location.reload()}
+el('refresh').onclick=()=>load()
+el('retry').onclick=()=>load({action:'retry'})
+</script></html>
