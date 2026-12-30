@@ -1,0 +1,24 @@
+module.exports=(h,approved)=>{
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const external=(url,label)=>{if(new URL(url).protocol!=='https:')throw Error('HTTPS required');return '<a href="'+esc(url)+'">'+esc(label)+' ↗</a>'}
+const action=(topic,label)=>'<a class=pathLink href="#message" data-topic="'+esc(topic)+'">'+esc(label)+' →</a>'
+const panel=(name,body,cta)=>'<div class=pathPanel><h3>'+name+'</h3><p>'+body+'</p>'+cta+'</div>'
+const group=(title,items)=>'<h2>'+title+'</h2><div class=pathGrid>'+items.join('')+'</div>'
+const section=(id,body)=>'<section class="pane pathway" id="'+id+'">'+body+'</section>'
+const before=(id,html)=>{let i=h.lastIndexOf('<section',h.indexOf('id="'+id+'"'));if(i<0)throw Error(id);h=h.slice(0,i)+html+h.slice(i)}
+before('business',section('finder','<div id=matchBox><b id=phase>Program finder · 1 of 2</b><h2 tabindex="-1" id=promptTitle>Which area interests you?</h2><div id=options class=pathGrid></div><button type=button id=restartPath hidden>Start again</button></div><noscript>Browse the programs below to choose a course.</noscript>'))
+before('conference',section('nextEdition','<b>EMPOWERED · Edmonton</b><h2>Join the next conference</h2><div id=conferenceDates><p id=awaitDate>We’ll announce the date here. Join the interest list for registration updates.</p></div><div class=pathActions>'+action('EMPOWERED · Attendance updates','Join the interest list')+'<a href="#packages">Explore sponsorship</a><a href="#lineup">Speakers</a></div>'))
+h=h.replace('<div id=conferenceDates></div>','').replace('The next edition</h2>','Get involved</h2>').replace('>Get notified</span>','>Get involved</span>')
+before('editions',section('lineup',(approved.speakers.length?group('Meet the speakers',approved.speakers.map(x=>panel(esc(x.name),esc(x.session),''))):'<h2>Past speakers</h2><p>Kay Oladele, Vincent Sundar and Margaret Adekunle joined host Bod Idris for Thrive in 2022. Dr. Daniel Monehin, Samuel Oboh and Ella Osomo spoke at the 2021 online conference.</p>')+action('EMPOWERED · Speak','Propose a session')))
+before('notify',section('packages','<b>Conference sponsorship</b>'+group('What would you like to support?',[
+panel('Community access','Help cover the cost of attending for young people and emerging entrepreneurs.',action('Sponsor · Community access','Discuss access')),
+panel('Learning sessions','Support a workshop, speaker session or learning materials for attendees.',action('Sponsor · Learning sessions','Discuss a session')),
+panel('Business showcase','Support the exhibition space where local businesses can meet attendees.',action('Sponsor · Business showcase','Discuss the showcase'))])+'<p>Ask our team about pricing, recognition and availability before making a commitment.</p>'+action('EMPOWERED · Exhibit my business','Enquire about an exhibit')))
+before('follow',section('partners',(approved.partners.length?group('Our partners',approved.partners.map(x=>panel(esc(x.name),esc(x.role),external(x.url,'Visit website')))):'')+'<b>Community partnerships</b>'+group('Work with us in Edmonton',[
+panel('Employers','Introduce young people to a trade or profession through a workplace visit.',action('Workplace visit','Offer a visit')),
+panel('Schools and nonprofits','Connect students and community members with mentors in their field.',action('Mentor referrals','Discuss referrals')),
+panel('Local businesses','Help bring Edmonton’s business community together at EMPOWERED.','<a class=pathLink href="#packages">Explore sponsorship →</a>')])))
+h=h.replace('id="voices"><h2>In their own words</h2>','id="voices"><h2>In their own words</h2><div class="pathGrid duo"><div class=pathPanel><h3>Leading a business</h3>').replace('owner</cite></blockquote><blockquote>','owner</cite></blockquote><a class=pathLink href="#business">Explore business training →</a></div><div class=pathPanel><h3>Finding a trade</h3><blockquote>').replace('electrician</cite></blockquote></section>','electrician</cite></blockquote><a class=pathLink href="#youth">Explore youth mentorship →</a></div></div><div class=pathActions>'+action('Share my story','Share your story')+'<a href="https://youtube.com/@danielsenterprise">Visit our YouTube channel ↗</a></div></section>')
+if(approved.videos.length)before('milestones',section('films',group('Participant videos',approved.videos.map(x=>panel(esc(x.title),esc(x.summary),external(x.url,'Watch video')+' '+external(x.transcript,'Read transcript'))))))
+return h.replace('href="#moments" class=""','href="#partners" class="">Partnerships</a><a href="#moments" class=""').replace('href="#business" class=""','href="#finder" class="">Program finder</a><a href="#business" class=""').replace('<img class="active firstPhoto"','<img fetchpriority="high" class="active firstPhoto"').replace(/<img (?![^>]*(?:loading=|firstPhoto|class=logo))/g,'<img loading="lazy" decoding="async" ')
+}
