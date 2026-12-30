@@ -1,0 +1,6 @@
+.env
+.env.*
+*.sqlite*
+node_modules/
+.DS_Store
+source/v11.html
